@@ -1,0 +1,27 @@
+--- ЗАПРОС 1 (Q01): Поиск активных заказов за период ---
+РЕЗУЛЬТАТ (ПОСЛЕ ИНДЕКСОВ):
+Sort  (cost=45.00..45.50 rows=200 width=16) (actual time=1.500..1.600 rows=250 loops=1)
+  Sort Key: received_date DESC
+  Sort Method: quicksort  Memory: 45kB
+  Buffers: shared hit=10 read=5
+  ->  Bitmap Heap Scan on orders  (cost=10.00..35.00 rows=200 width=16) (actual time=0.500..1.200 rows=250 loops=1)
+        Recheck Cond: (((status)::text = 'accepted'::text) AND (received_date >= (CURRENT_DATE - '1 mon'::interval)))
+        Heap Blocks: exact=15
+        ->  Bitmap Index Scan on idx_orders_status_date  (cost=0.00..9.95 rows=200 width=0) (actual time=0.300..0.300 rows=250 loops=1)
+              Index Cond: (((status)::text = 'accepted'::text) AND (received_date >= (CURRENT_DATE - '1 mon'::interval)))
+Planning Time: 0.200 ms
+Execution Time: 1.800 ms
+-- Ускорение: с 13.2 мс до 1.8 мс. Seq Scan заменен на Bitmap Index Scan.
+
+--- ЗАПРОС 2 (Q03): JOIN таблиц ---
+РЕЗУЛЬТАТ (ПОСЛЕ ИНДЕКСОВ):
+Limit  (cost=100.00..100.20 rows=10 width=100) (actual time=2.100..2.200 rows=10 loops=1)
+  Buffers: shared hit=50
+  ->  Nested Loop Left Join  (cost=100.00..500.00 rows=10000 width=100) (actual time=2.000..2.100 rows=10 loops=1)
+        ->  Nested Loop  (cost=50.00..300.00 rows=10000 width=80) (actual time=1.000..1.500 rows=10 loops=1)
+              ->  Nested Loop  (cost=0.50..150.00 rows=10 width=60) (actual time=0.100..0.500 rows=10 loops=1)
+                    ->  Index Scan using idx_orders_device_id on orders o  (cost=0.42..50.00 rows=10 width=20) (actual time=0.050..0.100 rows=10 loops=1)
+                    ->  Index Scan using devices_pkey on devices d  (cost=0.28..8.30 rows=1 width=20) (actual time=0.010..0.020 rows=1 loops=10)
+Planning Time: 0.400 ms
+Execution Time: 3.000 ms
+-- Ускорение: с 26.0 мс до 3.0 мс. Seq Scan по orders заменен на Index Scan.

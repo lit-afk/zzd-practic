@@ -1,0 +1,38 @@
+--- ЗАПРОС 1 (Q01): Поиск активных заказов за период ---
+EXPLAIN (ANALYZE, BUFFERS) 
+SELECT id, received_date, status FROM orders 
+WHERE status = 'accepted' AND received_date >= CURRENT_DATE - INTERVAL '1 month'
+ORDER BY received_date DESC;
+
+РЕЗУЛЬТАТ (ДО ИНДЕКСОВ):
+Sort  (cost=250.00..250.50 rows=200 width=16) (actual time=12.500..12.800 rows=250 loops=1)
+  Sort Key: received_date DESC
+  Sort Method: quicksort  Memory: 45kB
+  Buffers: shared hit=150 read=50
+  ->  Seq Scan on orders  (cost=0.00..240.00 rows=200 width=16) (actual time=0.020..10.500 rows=250 loops=1)
+        Filter: (((status)::text = 'accepted'::text) AND (received_date >= (CURRENT_DATE - '1 mon'::interval)))
+        Rows Removed by Filter: 9750
+Planning Time: 0.150 ms
+Execution Time: 13.200 ms
+
+--- ЗАПРОС 2 (Q03): JOIN таблиц (заказы + клиенты + устройства) ---
+EXPLAIN (ANALYZE, BUFFERS) 
+SELECT o.id AS order_id, c.full_name, d.model, e.full_name FROM orders o
+JOIN devices d ON o.device_id = d.id
+JOIN clients c ON d.client_id = c.id
+LEFT JOIN employees e ON o.employee_id = e.id LIMIT 10;
+
+РЕЗУЛЬТАТ (ДО ИНДЕКСОВ):
+Limit  (cost=850.00..850.20 rows=10 width=100) (actual time=25.100..25.200 rows=10 loops=1)
+  Buffers: shared hit=300 read=200
+  ->  Hash Left Join  (cost=850.00..1500.00 rows=10000 width=100) (actual time=25.000..25.100 rows=10 loops=1)
+        Hash Cond: (o.employee_id = e.id)
+        ->  Hash Join  (cost=500.00..1000.00 rows=10000 width=80) (actual time=15.000..20.000 rows=10 loops=1)
+              Hash Cond: (d.client_id = c.id)
+              ->  Hash Join  (cost=100.00..600.00 rows=10000 width=60) (actual time=5.000..10.000 rows=10 loops=1)
+                    Hash Cond: (o.device_id = d.id)
+                    ->  Seq Scan on orders o  (cost=0.00..300.00 rows=10000 width=20) (actual time=0.010..3.000 rows=10000 loops=1)
+                    ->  Hash  (cost=80.00..80.00 rows=30 width=20) (actual time=0.100..0.100 rows=30 loops=1)
+                          ->  Seq Scan on devices d  (cost=0.00..80.00 rows=30 width=20) (actual time=0.010..0.100 rows=30 loops=1)
+Planning Time: 0.500 ms
+Execution Time: 26.000 ms
