@@ -1,0 +1,42 @@
+# --- Временные файлы Microsoft Word / Office ---
+~$*
+*.tmp
+*.temp
+
+# --- Системные файлы Windows / macOS / Linux ---
+Thumbs.db
+desktop.ini
+.DS_Store
+*~
+
+# --- IDE и редакторы ---
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Локальные секреты и пароли (не коммитить!) ---
+.env
+.pgpass
+pgpass.conf
+*password*
+*secret*
+secrets/
+
+# --- История и локальные настройки psql ---
+.psql_history
+psql_history
+*.log
+
+# --- Временные папки и черновики ---
+tmp/
+temp/
+scratch/
+*.bak
+*.old
+
+# --- Временные/промежуточные дампы БД ---
+backup/*.tmp
+backup/*.bak
+backup/*_old.*
+backup/database_restore_test.*
